@@ -78,6 +78,8 @@ export const loadAllMenuPlugins = async (win: BrowserWindow) => {
 
     if (config.enabled) {
       await forceLoadMenuPlugin(pluginId, win);
+    } else {
+      delete menuTemplateMap[pluginId];
     }
   }
 };

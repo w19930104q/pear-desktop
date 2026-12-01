@@ -77,6 +77,9 @@ export const forceLoadRendererPlugin = async (id: string) => {
     context: createContext(id),
   });
 
+  // Register early so that config-changed IPC can deliver onConfigChange
+  loadedPluginMap[id] = plugin;
+
   if (
     hasEvaled ||
     plugin?.stylesheets ||
@@ -84,8 +87,6 @@ export const forceLoadRendererPlugin = async (id: string) => {
       typeof plugin?.renderer !== 'function' &&
       plugin?.renderer)
   ) {
-    loadedPluginMap[id] = plugin;
-
     if (plugin?.stylesheets) {
       const styleSheetList = plugin.stylesheets.map((style) => {
         const styleSheet = new CSSStyleSheet();
@@ -105,6 +106,7 @@ export const forceLoadRendererPlugin = async (id: string) => {
       t('common.console.plugins.loaded', { pluginName: id }),
     );
   } else {
+    delete loadedPluginMap[id];
     console.log(
       LoggerPrefix,
       t('common.console.plugins.initialize-failed', { pluginName: id }),

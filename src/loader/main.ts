@@ -106,14 +106,18 @@ export const forceLoadMainPlugin = async (
       ctx: 'backend',
       context: createContext(id, win),
     });
+
+    // Register early so that onConfigChange can be delivered
+    loadedPluginMap[id] = plugin;
+
     if (
       hasStarted ||
       (hasStarted === null &&
         typeof plugin.backend !== 'function' &&
         plugin.backend)
     ) {
-      loadedPluginMap[id] = plugin;
     } else {
+      delete loadedPluginMap[id];
       const message = t('common.console.plugins.load-failed', {
         pluginName: id,
       });

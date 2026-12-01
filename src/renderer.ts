@@ -472,7 +472,7 @@ const main = async () => {
     'config-changed',
     (_event, id: string, newConfig: PluginConfig) => {
       const plugin = getAllLoadedRendererPlugins()[id];
-      if (plugin && typeof plugin.renderer !== 'function') {
+      if (plugin && newConfig.enabled && typeof plugin.renderer !== 'function') {
         plugin.renderer?.onConfigChange?.call(plugin.renderer, newConfig);
       }
     },
