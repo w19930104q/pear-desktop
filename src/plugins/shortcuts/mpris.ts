@@ -317,12 +317,24 @@ export function registerMPRIS(win: BrowserWindow) {
       }
     });
 
+    let lastMprisVideoId: string | null = null;
+
     registerCallback((songInfo: SongInfo, event) => {
       if (event === SongInfoEvent.TimeChanged) {
-        player.setPosition(secToMicro(songInfo.elapsedSeconds ?? 0));
+        if (songInfo.videoId === lastMprisVideoId) {
+          player.setPosition(secToMicro(songInfo.elapsedSeconds ?? 0));
+        }
         return;
       }
-      if (player) {
+      if (!player) {
+        return;
+      }
+
+      const isNewSong =
+        event === SongInfoEvent.VideoSrcChanged &&
+        songInfo.videoId !== lastMprisVideoId;
+
+      if (isNewSong) {
         const data: Track = {
           'mpris:length': secToMicro(songInfo.songDuration),
           ...(songInfo.imageSrc
@@ -342,12 +354,16 @@ export function registerMPRIS(win: BrowserWindow) {
 
         player.metadata = data;
 
+        lastMprisVideoId = songInfo.videoId;
+
         const currentElapsedMicroSeconds = secToMicro(
           songInfo.elapsedSeconds ?? 0,
         );
         player.setPosition(currentElapsedMicroSeconds);
         player.seeked(currentElapsedMicroSeconds);
+      }
 
+      if (songInfo.videoId === lastMprisVideoId) {
         player.setPlaybackStatus(
           songInfo.isPaused
             ? MprisPlayer.PLAYBACK_STATUS_PAUSED

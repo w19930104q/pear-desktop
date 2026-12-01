@@ -276,6 +276,12 @@ export const setupSongInfo = (api: MusicPlayer) => {
       sendSongInfo(videoData);
     } else if (name === 'dataloaded') {
       const video = document.querySelector<HTMLVideoElement>('video');
+      // When a new song starts loading, discard any pending events for
+      // previous songs so that a late-arriving dataupdated does not
+      // overwrite the current song's metadata (MPRIS, taskbar, etc.).
+      waitingEvent.forEach((id) => clearVideoTimeout(id));
+      waitingEvent.clear();
+
       video?.dispatchEvent(srcChangedEvent);
 
       for (const status of ['playing', 'pause'] as const) {
