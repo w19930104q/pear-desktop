@@ -191,11 +191,13 @@ const registerProvider = (win: BrowserWindow) => {
   const dataMutex = new Mutex();
   let songInfo: SongInfo | null = null;
 
+  let generation = 0;
   // This will be called when the song-info-front finds a new request with song data
   ipcMain.on('peard:video-src-changed', async (_, data: GetPlayerResponse) => {
     const tempSongInfo = await dataMutex.runExclusive<SongInfo | null>(
       async () => {
         songInfo = await handleData(data, win);
+        generation++;
         return songInfo;
       },
     );
@@ -215,18 +217,20 @@ const registerProvider = (win: BrowserWindow) => {
         elapsedSeconds,
       }: { isPaused: boolean; elapsedSeconds: number },
     ) => {
+      let capturedGen: number;
       const tempSongInfo = await dataMutex.runExclusive<SongInfo | null>(() => {
         if (!songInfo) {
           return null;
         }
 
+        capturedGen = generation;
         songInfo.isPaused = isPaused;
         songInfo.elapsedSeconds = elapsedSeconds;
 
         return songInfo;
       });
 
-      if (tempSongInfo) {
+      if (tempSongInfo && capturedGen! === generation) {
         for (const c of callbacks) {
           c(tempSongInfo, SongInfoEvent.PlayOrPaused);
         }
@@ -235,17 +239,19 @@ const registerProvider = (win: BrowserWindow) => {
   );
 
   ipcMain.on('peard:time-changed', async (_, seconds: number) => {
+    let capturedGen: number;
     const tempSongInfo = await dataMutex.runExclusive<SongInfo | null>(() => {
       if (!songInfo) {
         return null;
       }
 
+      capturedGen = generation;
       songInfo.elapsedSeconds = seconds;
 
       return songInfo;
     });
 
-    if (tempSongInfo) {
+    if (tempSongInfo && capturedGen! === generation) {
       for (const c of callbacks) {
         c(tempSongInfo, SongInfoEvent.TimeChanged);
       }
