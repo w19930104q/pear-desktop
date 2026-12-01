@@ -169,6 +169,20 @@ const handleData = async (
   return songInfo;
 };
 
+let currentSongInfo: SongInfo | null = null;
+
+export const getCurrentSongInfo = (): SongInfo | null => currentSongInfo;
+
+let resetSongInfoFn: (() => Promise<void>) | null = null;
+
+export const clearSongInfo = () => {
+  currentSongInfo = null;
+  resetSongInfoFn?.();
+  for (const c of callbacks) {
+    c({} as SongInfo, SongInfoEvent.VideoSrcChanged);
+  }
+};
+
 export enum SongInfoEvent {
   VideoSrcChanged = 'peard:video-src-changed',
   PlayOrPaused = 'peard:play-or-paused',
@@ -191,6 +205,12 @@ const registerProvider = (win: BrowserWindow) => {
   const dataMutex = new Mutex();
   let songInfo: SongInfo | null = null;
 
+  resetSongInfoFn = async () => {
+    await dataMutex.runExclusive(() => {
+      songInfo = null;
+    });
+  };
+
   // This will be called when the song-info-front finds a new request with song data
   ipcMain.on('peard:video-src-changed', async (_, data: GetPlayerResponse) => {
     const tempSongInfo = await dataMutex.runExclusive<SongInfo | null>(
@@ -201,6 +221,7 @@ const registerProvider = (win: BrowserWindow) => {
     );
 
     if (tempSongInfo) {
+      currentSongInfo = tempSongInfo;
       for (const c of callbacks) {
         c(tempSongInfo, SongInfoEvent.VideoSrcChanged);
       }
@@ -227,6 +248,7 @@ const registerProvider = (win: BrowserWindow) => {
       });
 
       if (tempSongInfo) {
+        currentSongInfo = tempSongInfo;
         for (const c of callbacks) {
           c(tempSongInfo, SongInfoEvent.PlayOrPaused);
         }
@@ -246,6 +268,7 @@ const registerProvider = (win: BrowserWindow) => {
     });
 
     if (tempSongInfo) {
+      currentSongInfo = tempSongInfo;
       for (const c of callbacks) {
         c(tempSongInfo, SongInfoEvent.TimeChanged);
       }

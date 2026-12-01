@@ -89,9 +89,12 @@ export const setUpTray = (app: Electron.App, win: Electron.BrowserWindow) => {
     }
   });
 
-  const template: MenuTemplate = [
+  let trayMenu: Electron.Menu;
+  let isPaused = false;
+
+  const buildTrayMenu = (): MenuTemplate => [
     {
-      label: t('main.tray.play-pause'),
+      label: isPaused ? t('main.tray.play') : t('main.tray.pause'),
       click() {
         playPause();
       },
@@ -127,15 +130,29 @@ export const setUpTray = (app: Electron.App, win: Electron.BrowserWindow) => {
     },
   ];
 
-  const trayMenu = Menu.buildFromTemplate(template);
+  const rebuildTrayMenu = () => {
+    trayMenu = Menu.buildFromTemplate(buildTrayMenu());
+    tray.setContextMenu(trayMenu);
+  };
+
+  rebuildTrayMenu();
   tray.setContextMenu(trayMenu);
 
   registerCallback((songInfo, event) => {
     if (event === SongInfoEvent.TimeChanged) return;
 
     if (tray) {
-      if (typeof songInfo.isPaused === 'undefined') {
+      if (!songInfo || typeof songInfo.isPaused === 'undefined' || !songInfo.title) {
         tray.setImage(defaultTrayIcon);
+        tray.setToolTip(
+          t('main.tray.tooltip.default', {
+            applicationName: APPLICATION_NAME,
+          }),
+        );
+        if (isPaused !== false) {
+          isPaused = false;
+          rebuildTrayMenu();
+        }
         return;
       }
 
@@ -147,7 +164,13 @@ export const setUpTray = (app: Electron.App, win: Electron.BrowserWindow) => {
         }),
       );
 
+      const newIsPaused = !!songInfo.isPaused;
       tray.setImage(songInfo.isPaused ? pausedTrayIcon : defaultTrayIcon);
+
+      if (isPaused !== newIsPaused) {
+        isPaused = newIsPaused;
+        rebuildTrayMenu();
+      }
     }
   });
 };

@@ -203,6 +203,8 @@
     },
     "tray": {
       "next": "下一首",
+      "pause": "暂停",
+      "play": "播放",
       "play-pause": "播放/暂停",
       "previous": "上一首",
       "quit": "退出",

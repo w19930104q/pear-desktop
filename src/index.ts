@@ -51,6 +51,7 @@ import { setupSongInfo } from '@/providers/song-info';
 import { setUpTray } from '@/tray';
 import { LoggerPrefix } from '@/utils';
 import { isTesting } from '@/utils/testing';
+import { clearSongInfo, getCurrentSongInfo } from '@/providers/song-info';
 
 import type { PluginConfig } from '@/types/plugins';
 
@@ -566,6 +567,20 @@ app.once('browser-window-created', (_event, win) => {
 
   setupSongInfo(win);
   setupAppControls();
+
+  win.webContents.on('did-navigate', (_event, url) => {
+    const parsed = URL.parse(url);
+    if (parsed && parsed.hostname && !parsed.hostname.endsWith('\u0079\u006f\u0075\u0074\u0075\u0062\u0065.com')) {
+      clearSongInfo();
+    }
+  });
+
+  win.on('show', () => {
+    const songInfo = getCurrentSongInfo();
+    if (songInfo) {
+      win.webContents.send('peard:update-song-info', songInfo);
+    }
+  });
 
   win.webContents.on(
     'did-fail-load',

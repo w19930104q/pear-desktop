@@ -203,6 +203,8 @@
     },
     "tray": {
       "next": "Next",
+      "pause": "Pause",
+      "play": "Play",
       "play-pause": "Play/Pause",
       "previous": "Previous",
       "quit": "Exit",
