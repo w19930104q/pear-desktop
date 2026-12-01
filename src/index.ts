@@ -770,25 +770,46 @@ app.whenReady().then(async () => {
   await refreshMenu(mainWindow);
   setUpTray(app, mainWindow);
 
+  let lastProtocolUrl = '';
+  let lastProtocolTime = 0;
+
+  const handleDeepLink = (url: string) => {
+    const protoPrefix = `${APP_PROTOCOL}://`;
+    if (!url.startsWith(protoPrefix)) return false;
+
+    const now = Date.now();
+    if (url === lastProtocolUrl && now - lastProtocolTime < 2000) {
+      return true;
+    }
+    lastProtocolUrl = url;
+    lastProtocolTime = now;
+
+    const lastIndex = url.endsWith('/') ? -1 : undefined;
+    const command = url.slice(protoPrefix.length, lastIndex);
+    const splited = decodeURIComponent(command).split(' ');
+    handleProtocol(splited.shift()!, ...splited);
+    return true;
+  };
+
   setupProtocolHandler(mainWindow);
+
+  app.on('open-url', (_event, url) => {
+    handleDeepLink(url);
+  });
 
   app.on('second-instance', (_, commandLine) => {
     const uri = `${APP_PROTOCOL}://`;
     const protocolArgv = commandLine.find((arg) => arg.startsWith(uri));
     if (protocolArgv) {
-      const lastIndex = protocolArgv.endsWith('/') ? -1 : undefined;
-      const command = protocolArgv.slice(uri.length, lastIndex);
-      if (is.dev()) {
-        console.debug(
-          LoggerPrefix,
-          t('main.console.second-instance.receive-command', { command }),
-        );
+      if (handleDeepLink(protocolArgv)) {
+        if (is.dev()) {
+          console.debug(
+            LoggerPrefix,
+            t('main.console.second-instance.receive-command', { command: protocolArgv }),
+          );
+        }
+        return;
       }
-
-      const splited = decodeURIComponent(command).split(' ');
-
-      handleProtocol(splited.shift()!, ...splited);
-      return;
     }
 
     if (!mainWindow) {

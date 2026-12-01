@@ -292,9 +292,8 @@ export function registerMPRIS(win: BrowserWindow) {
       }
     });
     player.on('open', (args: { uri: string }) => {
-      win.loadURL(args.uri).then(() => {
-        requestQueueInformation();
-      });
+      win.webContents.send('peard:navigate-to-url', args.uri);
+      requestQueueInformation();
     });
 
     player.on('error', (error: Error) => {

@@ -448,6 +448,10 @@ const preload = async () => {
 };
 
 const main = async () => {
+  window.ipcRenderer.on('peard:navigate-to-url', (_, url: string) => {
+    window.location.href = url;
+  });
+
   await loadAllRendererPlugins();
   isPluginLoaded = true;
 
